@@ -43,6 +43,10 @@ export default async function createServerConfig({
     output: {
       path: outputDir,
       filename: outputFilename,
+      // Server chunks are not deployed: naming them by id keeps the generated
+      // chunk filename function free of a name/hash lookup table of all the
+      // chunks, which the runtime otherwise rebuilds each time it loads a chunk
+      chunkFilename: 'assets/js/[id].js',
       library: {type: 'commonjs2'},
     },
     plugins: [

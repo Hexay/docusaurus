@@ -176,6 +176,23 @@ export function toVersionMetadataProp(
   };
 }
 
+// toTagDocListProp() is called once per tag with the same docs
+const docsByIdCache = new WeakMap<DocMetadata[], Map<string, DocMetadata>>();
+
+function getDocsById(docs: DocMetadata[]): Map<string, DocMetadata> {
+  let docsById = docsByIdCache.get(docs);
+  if (!docsById) {
+    docsById = new Map();
+    for (const doc of docs) {
+      if (!docsById.has(doc.id)) {
+        docsById.set(doc.id, doc);
+      }
+    }
+    docsByIdCache.set(docs, docsById);
+  }
+  return docsById;
+}
+
 export function toTagDocListProp({
   allTagsPath,
   tag,
@@ -186,9 +203,8 @@ export function toTagDocListProp({
   docs: DocMetadata[];
 }): PropTagDocList {
   function toDocListProp(): PropTagDocListDoc[] {
-    const list = _.compact(
-      tag.docIds.map((id) => docs.find((doc) => doc.id === id)),
-    );
+    const docsById = getDocsById(docs);
+    const list = _.compact(tag.docIds.map((id) => docsById.get(id)));
     // Sort docs by title
     list.sort((doc1, doc2) => doc1.title.localeCompare(doc2.title));
     return list.map((doc) => ({

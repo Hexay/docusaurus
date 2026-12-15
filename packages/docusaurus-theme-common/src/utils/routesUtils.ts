@@ -11,6 +11,16 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import type {RouteConfig} from 'react-router-config';
 
 /**
+ * The form under which `isSamePath()` compares paths: 2 paths are the same if
+ * they have the same comparable path.
+ */
+export function toComparablePath(pathname: string): string {
+  return (
+    !pathname || pathname.endsWith('/') ? pathname : `${pathname}/`
+  ).toLowerCase();
+}
+
+/**
  * Compare the 2 paths, case insensitive and ignoring trailing slash
  */
 export function isSamePath(
@@ -18,10 +28,7 @@ export function isSamePath(
   path2: string | undefined,
 ): boolean {
   const normalize = (pathname: string | undefined) =>
-    (!pathname || pathname.endsWith('/')
-      ? pathname
-      : `${pathname}/`
-    )?.toLowerCase();
+    typeof pathname === 'undefined' ? undefined : toComparablePath(pathname);
   return normalize(path1) === normalize(path2);
 }
 
@@ -68,8 +75,18 @@ export function findHomePageRoute({
  */
 export function useHomePageRoute(): RouteConfig | undefined {
   const {baseUrl} = useDocusaurusContext().siteConfig;
-  return useMemo(
-    () => findHomePageRoute({routes: generatedRoutes, baseUrl}),
-    [baseUrl],
-  );
+  return useMemo(() => findGeneratedHomePageRoute(baseUrl), [baseUrl]);
+}
+
+// Generated routes never change: SSG must not scan them again for each page
+const generatedHomePageRoutes = new Map<string, RouteConfig | undefined>();
+
+function findGeneratedHomePageRoute(baseUrl: string): RouteConfig | undefined {
+  if (!generatedHomePageRoutes.has(baseUrl)) {
+    generatedHomePageRoutes.set(
+      baseUrl,
+      findHomePageRoute({routes: generatedRoutes, baseUrl}),
+    );
+  }
+  return generatedHomePageRoutes.get(baseUrl);
 }

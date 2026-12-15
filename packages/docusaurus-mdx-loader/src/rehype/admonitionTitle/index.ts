@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {visit} from 'unist-util-visit';
+import {visit} from '../../remark/utils/visit';
 import {toEstree} from 'hast-util-to-estree';
 import type {ElementContent, Root} from 'hast';
 import type {MdxJsxAttribute} from 'mdast-util-mdx';

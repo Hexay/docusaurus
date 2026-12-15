@@ -6,8 +6,8 @@
  */
 
 import {type ReactNode, useMemo} from 'react';
-import {matchPath, useLocation} from '@docusaurus/router';
-import renderRoutes from '@docusaurus/renderRoutes';
+import {useLocation} from '@docusaurus/router';
+import renderRoutes, {findMatchingRouteIndex} from '@docusaurus/renderRoutes';
 import {
   useActivePlugin,
   useActiveDocContext,
@@ -16,7 +16,7 @@ import {
   type GlobalSidebar,
   type GlobalDoc,
 } from '@docusaurus/plugin-content-docs/client';
-import {isSamePath} from '@docusaurus/theme-common/internal';
+import {isSamePath, toComparablePath} from '@docusaurus/theme-common/internal';
 import {uniq} from '@docusaurus/theme-common';
 import type {Props as DocRootProps} from '@theme/DocRoot';
 import {useDocsPreferredVersion} from './docsPreferredVersion';
@@ -153,10 +153,36 @@ export function useCurrentSidebarSiblings(): PropSidebarItem[] {
 
 const isActive = (testedPath: string | undefined, activePath: string) =>
   typeof testedPath !== 'undefined' && isSamePath(testedPath, activePath);
-const containsActiveSidebarItem = (
-  items: PropSidebarItem[],
-  activePath: string,
-) => items.some((subItem) => isActiveSidebarItem(subItem, activePath));
+
+// Sidebars are rendered on every page: looking for the active path in a
+// category subtree must not visit all its items each time.
+const categoryPathsCache = new WeakMap<PropSidebarItemCategory, Set<string>>();
+
+// The comparable paths of a category and all its descendants
+function getCategoryPaths(category: PropSidebarItemCategory): Set<string> {
+  let paths = categoryPathsCache.get(category);
+  if (!paths) {
+    paths = new Set();
+    if (typeof category.href !== 'undefined') {
+      paths.add(toComparablePath(category.href));
+    }
+    for (const item of category.items) {
+      if (item.type === 'link') {
+        paths.add(toComparablePath(item.href));
+      } else if (item.type === 'category') {
+        getCategoryPaths(item).forEach((path) => paths!.add(path));
+      }
+    }
+    categoryPathsCache.set(category, paths);
+  }
+  return paths;
+}
+
+// Same as isActiveSidebarItem(category, path)
+const categoryContainsPath = (
+  category: PropSidebarItemCategory,
+  path: string,
+) => getCategoryPaths(category).has(toComparablePath(path));
 
 /**
  * Checks if a sidebar item should be active, based on the active path.
@@ -170,10 +196,7 @@ export function isActiveSidebarItem(
   }
 
   if (item.type === 'category') {
-    return (
-      isActive(item.href, activePath) ||
-      containsActiveSidebarItem(item.items, activePath)
-    );
+    return categoryContainsPath(item, activePath);
   }
 
   return false;
@@ -238,7 +261,10 @@ function getSidebarBreadcrumbs({
     for (const item of items) {
       // Extract category item
       if (item.type === 'category') {
-        if (isSamePath(item.href, pathname) || extract(item.items)) {
+        if (
+          isSamePath(item.href, pathname) ||
+          (categoryContainsPath(item, pathname) && extract(item.items))
+        ) {
           breadcrumbs.unshift(item);
           return true;
         }
@@ -402,9 +428,8 @@ export function useDocRootMetadata({route}: DocRootProps): null | {
   const location = useLocation();
   const versionMetadata = useDocsVersion();
   const docRoutes = route.routes!;
-  const currentDocRoute = docRoutes.find((docRoute) =>
-    matchPath(location.pathname, docRoute),
-  );
+  const currentDocRoute =
+    docRoutes[findMatchingRouteIndex(docRoutes, location.pathname)];
   if (!currentDocRoute) {
     return null;
   }

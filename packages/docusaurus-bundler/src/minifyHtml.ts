@@ -36,7 +36,12 @@ async function getSwcMinifier(): Promise<HtmlMinifier> {
   // This also temporarily fix our StackBlitz playground
   // See https://github.com/meta/docusaurus/issues/12008
   // See https://github.com/swc-project/swc/issues/11833
-  const {minify: swcHtmlMinifier} = await import('@swc/html');
+  const swcHtml = await import('@swc/html');
+  // TODO experiment: the async API queues on libuv's 4-thread pool, shared by all SSG workers
+  const swcHtmlMinifier: typeof swcHtml.minify =
+    process.env.DOCUSAURUS_HTML_MINIFY_SYNC === 'true'
+      ? async (content, options) => swcHtml.minifySync(content, options)
+      : swcHtml.minify;
   return {
     minify: async function minifyHtmlWithSwc(html) {
       try {

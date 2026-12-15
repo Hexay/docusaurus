@@ -6,7 +6,7 @@
  */
 import path from 'node:path';
 import process from 'node:process';
-import {visit} from 'unist-util-visit';
+import {visit} from '../utils/visit';
 import logger from '@docusaurus/logger';
 import {toMessageRelativeFilePath, posixPath} from '@docusaurus/utils';
 import {formatNodePositionExtraMessage, transformNode} from '../utils';

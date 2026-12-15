@@ -65,7 +65,11 @@ export {
   useScrollPositionBlocker,
 } from './utils/scrollUtils';
 
-export {useHomePageRoute, isSamePath} from './utils/routesUtils';
+export {
+  useHomePageRoute,
+  isSamePath,
+  toComparablePath,
+} from './utils/routesUtils';
 
 export {PluginHtmlClassNameProvider} from './utils/metadataUtils';
 

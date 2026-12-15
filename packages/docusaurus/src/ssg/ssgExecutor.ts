@@ -128,6 +128,10 @@ async function createSSGExecutor({
         resourceLimits: {
           // For some reason I can't figure out how to limit memory on a worker
           // See https://x.com/sebastienlorber/status/1920781195618513143
+          // TODO experiment: V8 ignores this when --max-old-space-size is set
+          maxOldGenerationSizeMb: process.env.DOCUSAURUS_SSG_WORKER_OLD_SPACE_MB
+            ? parseInt(process.env.DOCUSAURUS_SSG_WORKER_OLD_SPACE_MB, 10)
+            : undefined,
         },
       });
     },

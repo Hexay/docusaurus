@@ -357,6 +357,12 @@ declare module '@docusaurus/Noop' {
 
 declare module '@docusaurus/renderRoutes' {
   import {renderRoutes} from 'react-router-config';
+  import type {RouteConfig} from 'react-router-config';
+
+  export function findMatchingRouteIndex(
+    routes: readonly RouteConfig[],
+    pathname: string,
+  ): number;
 
   export default renderRoutes;
 }

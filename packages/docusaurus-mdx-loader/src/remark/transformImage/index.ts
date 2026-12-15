@@ -6,7 +6,7 @@
  */
 
 import path from 'node:path';
-import {visit} from 'unist-util-visit';
+import {visit} from '../utils/visit';
 import {
   toMessageRelativeFilePath,
   posixPath,

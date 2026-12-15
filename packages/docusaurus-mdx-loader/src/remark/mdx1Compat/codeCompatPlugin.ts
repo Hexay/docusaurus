@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {visit} from 'unist-util-visit';
+import {visit} from '../utils/visit';
 import type {Transformer, Plugin} from 'unified';
 import type {Root} from 'mdast';
 

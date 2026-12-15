@@ -222,31 +222,15 @@ export function createSidebarsUtils(sidebars: Sidebars): SidebarsUtils {
       );
     }
 
-    // Filter unlisted items from navigation
-    navigationItems = navigationItems.filter((item) => {
-      if (item.type === 'doc' && unlistedIds.has(item.id)) {
-        return false;
-      }
-      if (
-        item.type === 'category' &&
-        item.link.type === 'doc' &&
-        unlistedIds.has(item.link.id)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    const listedNavigation = getListedNavigation(
+      sidebarName,
+      navigationItems,
+      unlistedIds,
+    );
+    navigationItems = listedNavigation.items;
 
-    const currentItemIndex = navigationItems.findIndex((item) => {
-      if (item.type === 'doc') {
-        return item.id === docId;
-      }
-      if (item.type === 'category' && item.link.type === 'doc') {
-        return item.link.id === docId;
-      }
-      return false;
-    });
-    if (currentItemIndex === -1) {
+    const currentItemIndex = listedNavigation.indexByDocId.get(docId);
+    if (currentItemIndex === undefined) {
       return {sidebarName, next: undefined, previous: undefined};
     }
 
@@ -255,6 +239,57 @@ export function createSidebarsUtils(sidebars: Sidebars): SidebarsUtils {
       previous: navigationItems[currentItemIndex - 1],
       next: navigationItems[currentItemIndex + 1],
     };
+  }
+
+  type ListedNavigation = {
+    items: SidebarNavigationItem[];
+    // Index of the first item of each doc
+    indexByDocId: Map<string, number>;
+  };
+
+  // getDocNavigation() is called once per doc with the same unlisted ids
+  const listedNavigationCache = new WeakMap<
+    Set<string>,
+    Map<string, ListedNavigation>
+  >();
+
+  function getListedNavigation(
+    sidebarName: string,
+    navigationItems: SidebarNavigationItem[],
+    unlistedIds: Set<string>,
+  ): ListedNavigation {
+    let cache = listedNavigationCache.get(unlistedIds);
+    if (!cache) {
+      cache = new Map();
+      listedNavigationCache.set(unlistedIds, cache);
+    }
+    let listedNavigation = cache.get(sidebarName);
+    if (!listedNavigation) {
+      const getDocId = (item: SidebarNavigationItem) => {
+        if (item.type === 'doc') {
+          return item.id;
+        }
+        if (item.type === 'category' && item.link.type === 'doc') {
+          return item.link.id;
+        }
+        return undefined;
+      };
+      // Filter unlisted items from navigation
+      const items = navigationItems.filter((item) => {
+        const itemDocId = getDocId(item);
+        return itemDocId === undefined || !unlistedIds.has(itemDocId);
+      });
+      const indexByDocId = new Map<string, number>();
+      items.forEach((item, index) => {
+        const itemDocId = getDocId(item);
+        if (itemDocId !== undefined && !indexByDocId.has(itemDocId)) {
+          indexByDocId.set(itemDocId, index);
+        }
+      });
+      listedNavigation = {items, indexByDocId};
+      cache.set(sidebarName, listedNavigation);
+    }
+    return listedNavigation;
   }
 
   function getCategoryGeneratedIndexList(): SidebarItemCategoryWithGeneratedIndex[] {
